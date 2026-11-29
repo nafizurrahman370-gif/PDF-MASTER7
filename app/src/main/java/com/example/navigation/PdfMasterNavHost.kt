@@ -1,5 +1,6 @@
 package com.example.navigation
 
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -11,10 +12,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +50,7 @@ import androidx.navigation.navArgument
 import com.example.model.PdfTool
 import com.example.screens.HistoryScreen
 import com.example.screens.HomeScreen
+import com.example.screens.PdfViewerScreen
 import com.example.screens.SettingsScreen
 import com.example.screens.ToolWorkspaceScreen
 import com.example.screens.ToolsScreen
@@ -57,11 +61,17 @@ import java.io.File
 object Routes {
     const val HOME = "home"
     const val TOOLS = "tools"
+    const val READER = "reader"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
     const val TOOL_WORKSPACE = "tool_workspace/{toolId}"
+    const val PDF_VIEWER_FILE = "pdf_viewer_file?path={path}&name={name}"
 
     fun toolWorkspace(tool: PdfTool): String = "tool_workspace/${tool.id}"
+
+    fun pdfViewerFile(filePath: String, displayName: String): String {
+        return "pdf_viewer_file?path=${Uri.encode(filePath)}&name=${Uri.encode(displayName)}"
+    }
 }
 
 private data class BottomNavTab(
@@ -75,6 +85,7 @@ private data class BottomNavTab(
 private val bottomTabs = listOf(
     BottomNavTab(Routes.HOME, "Home", Icons.Rounded.Home, Icons.Outlined.Home, "nav_tab_home"),
     BottomNavTab(Routes.TOOLS, "Tools", Icons.Rounded.GridView, Icons.Outlined.GridView, "nav_tab_tools"),
+    BottomNavTab(Routes.READER, "Reader", Icons.Rounded.MenuBook, Icons.Outlined.MenuBook, "nav_tab_reader"),
     BottomNavTab(Routes.HISTORY, "History", Icons.Rounded.History, Icons.Outlined.History, "nav_tab_history"),
     BottomNavTab(Routes.SETTINGS, "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_tab_settings")
 )
@@ -121,9 +132,15 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
             Toast.makeText(context, "Local copy no longer exists.", Toast.LENGTH_SHORT).show()
             return
         }
-        val intent = mainViewModel.fileStorageManager.createOpenIntent(file, entry.mimeType)
-        runCatching { context.startActivity(intent) }.onFailure {
-            Toast.makeText(context, "No viewer app found for ${entry.fileName}.", Toast.LENGTH_SHORT).show()
+        if (entry.mimeType.equals("application/pdf", ignoreCase = true) ||
+            entry.fileName.endsWith(".pdf", ignoreCase = true)
+        ) {
+            navController.navigate(Routes.pdfViewerFile(file.absolutePath, entry.fileName))
+        } else {
+            val intent = mainViewModel.fileStorageManager.createOpenIntent(file, entry.mimeType)
+            runCatching { context.startActivity(intent) }.onFailure {
+                Toast.makeText(context, "No viewer app found for ${entry.fileName}.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -221,6 +238,7 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
                             onSearchQueryChange = { mainViewModel.updateSearchQuery(it) },
                             onToggleTheme = { isDark -> mainViewModel.toggleDarkMode(isDark) },
                             onOpenSettings = { navigateToTab(Routes.SETTINGS) },
+                            onOpenPdfViewer = { navigateToTab(Routes.READER) },
                             onOpenAllTools = { navigateToTab(Routes.TOOLS) },
                             onOpenHistory = { navigateToTab(Routes.HISTORY) },
                             onSelectTool = { tool -> navController.navigate(Routes.toolWorkspace(tool)) },
@@ -241,6 +259,12 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
                             onSelectTool = { tool -> navController.navigate(Routes.toolWorkspace(tool)) },
                             onToggleFavorite = { mainViewModel.toggleFavorite(it) },
                             modifier = Modifier.statusBarsPadding()
+                        )
+                    }
+
+                    composable(Routes.READER) {
+                        PdfViewerScreen(
+                            showBackButton = false
                         )
                     }
 
@@ -281,6 +305,34 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
                             tool = tool,
                             isFavorite = tool.id in favoriteToolIds,
                             onToggleFavorite = { mainViewModel.toggleFavorite(tool.id) },
+                            onOpenPdfInViewer = { path, name ->
+                                navController.navigate(Routes.pdfViewerFile(path, name))
+                            },
+                            onNavigateBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(
+                        route = Routes.PDF_VIEWER_FILE,
+                        arguments = listOf(
+                            navArgument("path") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                            navArgument("name") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val path = backStackEntry.arguments?.getString("path")
+                        val name = backStackEntry.arguments?.getString("name")
+                        PdfViewerScreen(
+                            initialFilePath = path,
+                            initialDisplayName = name,
+                            showBackButton = true,
                             onNavigateBack = { navController.popBackStack() }
                         )
                     }

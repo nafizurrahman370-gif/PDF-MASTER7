@@ -81,6 +81,7 @@ fun ToolWorkspaceScreen(
     tool: PdfTool,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onOpenPdfInViewer: (filePath: String, displayName: String) -> Unit,
     onNavigateBack: () -> Unit,
     toolViewModel: ToolViewModel = viewModel()
 ) {
@@ -594,12 +595,18 @@ fun ToolWorkspaceScreen(
                                     }
                                 },
                                 onOpenOutput = { out ->
-                                    val openIntent = toolViewModel.fileStorageManager.createOpenIntent(
-                                        file = out.file,
-                                        mimeType = out.mimeType
-                                    )
-                                    runCatching { context.startActivity(openIntent) }.onFailure {
-                                        Toast.makeText(context, "No viewer installed for ${out.displayName}. Try saving or sharing it.", Toast.LENGTH_LONG).show()
+                                    if (out.mimeType.equals("application/pdf", ignoreCase = true) ||
+                                        out.displayName.endsWith(".pdf", ignoreCase = true)
+                                    ) {
+                                        onOpenPdfInViewer(out.file.absolutePath, out.displayName)
+                                    } else {
+                                        val openIntent = toolViewModel.fileStorageManager.createOpenIntent(
+                                            file = out.file,
+                                            mimeType = out.mimeType
+                                        )
+                                        runCatching { context.startActivity(openIntent) }.onFailure {
+                                            Toast.makeText(context, "No viewer installed for ${out.displayName}. Try saving or sharing it.", Toast.LENGTH_LONG).show()
+                                        }
                                     }
                                 },
                                 onStartAnother = { toolViewModel.resetWorkspace() }
