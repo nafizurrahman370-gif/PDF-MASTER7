@@ -45,6 +45,7 @@ object ImagePdfConverter {
         margin: PdfMarginOption = PdfMarginOption.SMALL,
         autoLandscape: Boolean = true,
         preserveLosslessPng: Boolean = false,
+        autoDetectPngLossless: Boolean = false,
         onProgress: (Float) -> Unit = {}
     ): File = withContext(Dispatchers.IO) {
         if (imageFiles.isEmpty()) {
@@ -74,7 +75,9 @@ object ImagePdfConverter {
                     val page = PDPage(pageRect)
                     document.addPage(page)
 
-                    val pdImage = if (preserveLosslessPng) {
+                    val useLossless = preserveLosslessPng ||
+                        (autoDetectPngLossless && file.name.endsWith(".png", ignoreCase = true))
+                    val pdImage = if (useLossless) {
                         LosslessFactory.createFromImage(document, bitmap)
                     } else {
                         JPEGFactory.createFromImage(document, bitmap, 0.88f)

@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Image
@@ -82,6 +83,7 @@ fun HomeScreen(
     onToggleTheme: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPdfViewer: () -> Unit,
+    onOpenAiAssistant: () -> Unit,
     onOpenAllTools: () -> Unit,
     onOpenHistory: () -> Unit,
     onSelectTool: (PdfTool) -> Unit,
@@ -140,6 +142,23 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = VioletSecondary.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, VioletSecondary.copy(alpha = 0.35f))
+                        ) {
+                            IconButton(
+                                onClick = onOpenAiAssistant,
+                                modifier = Modifier.testTag("home_ai_assistant_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = "Open AI PDF Assistant",
+                                    tint = VioletSecondary
+                                )
+                            }
+                        }
+
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -249,7 +268,7 @@ fun HomeScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "18 Pro Tools • 100% Local & Private",
+                                        text = "19 Pro Tools • Reader & AI Assistant",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = Color.White
                                     )
@@ -283,8 +302,81 @@ fun HomeScreen(
                 )
             }
 
-            // Built-in PDF Viewer Launch Card
+            // Featured AI PDF Assistant & Built-in Reader Launch Cards
             if (searchQuery.isBlank()) {
+                item(key = "ai_assistant_card") {
+                    Surface(
+                        onClick = onOpenAiAssistant,
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.2.dp, VioletSecondary.copy(alpha = 0.42f)),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_open_ai_assistant_card")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(VioletSecondary, CobaltPrimary)
+                                        )
+                                    )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = "AI PDF Assistant",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "AI PDF Assistant",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = VioletSecondary.copy(alpha = 0.14f)
+                                    ) {
+                                        Text(
+                                            text = "AI",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = VioletSecondary,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "Summarize, ask questions, extract notes & translate PDFs",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = "Open AI PDF Assistant",
+                                tint = VioletSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+
                 item(key = "pdf_viewer_card") {
                     Surface(
                         onClick = onOpenPdfViewer,

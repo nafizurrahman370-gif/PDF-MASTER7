@@ -128,7 +128,7 @@ fun ToolSpecificOptionsSection(
                 )
             }
 
-            PdfTool.JPG_TO_PDF, PdfTool.PNG_TO_PDF -> {
+            PdfTool.IMAGE_TO_PDF, PdfTool.JPG_TO_PDF, PdfTool.PNG_TO_PDF -> {
                 Text("Page Size", style = MaterialTheme.typography.titleSmall)
                 Spacer(modifier = Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

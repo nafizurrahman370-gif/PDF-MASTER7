@@ -3,9 +3,11 @@ package com.example.navigation
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
@@ -47,7 +49,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ads.AdBannerBar
 import com.example.model.PdfTool
+import com.example.screens.AiPdfAssistantScreen
 import com.example.screens.HistoryScreen
 import com.example.screens.HomeScreen
 import com.example.screens.PdfViewerScreen
@@ -66,11 +70,20 @@ object Routes {
     const val SETTINGS = "settings"
     const val TOOL_WORKSPACE = "tool_workspace/{toolId}"
     const val PDF_VIEWER_FILE = "pdf_viewer_file?path={path}&name={name}"
+    const val AI_ASSISTANT = "ai_assistant?path={path}&name={name}"
 
     fun toolWorkspace(tool: PdfTool): String = "tool_workspace/${tool.id}"
 
     fun pdfViewerFile(filePath: String, displayName: String): String {
         return "pdf_viewer_file?path=${Uri.encode(filePath)}&name=${Uri.encode(displayName)}"
+    }
+
+    fun aiAssistant(filePath: String? = null, displayName: String? = null): String {
+        return if (filePath.isNullOrBlank()) {
+            "ai_assistant"
+        } else {
+            "ai_assistant?path=${Uri.encode(filePath)}&name=${Uri.encode(displayName.orEmpty())}"
+        }
     }
 }
 
@@ -164,36 +177,41 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (isTopLevelTab && !useNavRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 2.dp
-                    ) {
-                        bottomTabs.forEach { tab ->
-                            val selected = currentRoute == tab.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTab(tab.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = tab.label,
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                                ),
-                                modifier = Modifier.testTag(tab.testTag)
-                            )
+                    Column {
+                        AdBannerBar()
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 2.dp
+                        ) {
+                            bottomTabs.forEach { tab ->
+                                val selected = currentRoute == tab.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateToTab(tab.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = tab.label,
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                    ),
+                                    modifier = Modifier.testTag(tab.testTag)
+                                )
+                            }
                         }
                     }
+                } else if (isTopLevelTab && useNavRail) {
+                    AdBannerBar(modifier = Modifier.navigationBarsPadding())
                 }
             }
         ) { innerPadding ->
@@ -239,6 +257,7 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
                             onToggleTheme = { isDark -> mainViewModel.toggleDarkMode(isDark) },
                             onOpenSettings = { navigateToTab(Routes.SETTINGS) },
                             onOpenPdfViewer = { navigateToTab(Routes.READER) },
+                            onOpenAiAssistant = { navController.navigate(Routes.aiAssistant()) },
                             onOpenAllTools = { navigateToTab(Routes.TOOLS) },
                             onOpenHistory = { navigateToTab(Routes.HISTORY) },
                             onSelectTool = { tool -> navController.navigate(Routes.toolWorkspace(tool)) },
@@ -257,6 +276,7 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
                             onSearchQueryChange = { mainViewModel.updateSearchQuery(it) },
                             onSelectCategory = { mainViewModel.selectCategory(it) },
                             onSelectTool = { tool -> navController.navigate(Routes.toolWorkspace(tool)) },
+                            onOpenAiAssistant = { navController.navigate(Routes.aiAssistant()) },
                             onToggleFavorite = { mainViewModel.toggleFavorite(it) },
                             modifier = Modifier.statusBarsPadding()
                         )
@@ -264,7 +284,10 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
 
                     composable(Routes.READER) {
                         PdfViewerScreen(
-                            showBackButton = false
+                            showBackButton = false,
+                            onAskAiWithPdf = { path, name ->
+                                navController.navigate(Routes.aiAssistant(path, name))
+                            }
                         )
                     }
 
@@ -333,6 +356,33 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
                             initialFilePath = path,
                             initialDisplayName = name,
                             showBackButton = true,
+                            onNavigateBack = { navController.popBackStack() },
+                            onAskAiWithPdf = { filePath, fileName ->
+                                navController.navigate(Routes.aiAssistant(filePath, fileName))
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = Routes.AI_ASSISTANT,
+                        arguments = listOf(
+                            navArgument("path") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            },
+                            navArgument("name") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            }
+                        )
+                    ) { backStackEntry ->
+                        val path = backStackEntry.arguments?.getString("path")
+                        val name = backStackEntry.arguments?.getString("name")
+                        AiPdfAssistantScreen(
+                            initialFilePath = path,
+                            initialDisplayName = name,
                             onNavigateBack = { navController.popBackStack() }
                         )
                     }

@@ -3,6 +3,7 @@ package com.example.storage
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -122,6 +123,13 @@ class FileStorageManager(private val context: Context) {
                     throw IllegalArgumentException("Please select a valid Word (.docx) document.")
                 }
             }
+            InputPickerType.MULTIPLE_IMAGE -> {
+                val allowedExt = setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "bmp", "gif")
+                val isImage = ext in allowedExt || mime.startsWith("image/", ignoreCase = true)
+                if (!isImage) {
+                    throw IllegalArgumentException("Please select valid image files (JPG, PNG, WebP, HEIC, or BMP).")
+                }
+            }
             InputPickerType.MULTIPLE_JPG -> {
                 val isJpg = ext in setOf("jpg", "jpeg") ||
                     mime.equals("image/jpeg", ignoreCase = true) ||
@@ -163,6 +171,14 @@ class FileStorageManager(private val context: Context) {
                 if (!isZip) {
                     file.delete()
                     throw IllegalArgumentException("Invalid or corrupted DOCX file (not a valid OOXML package).")
+                }
+            }
+            InputPickerType.MULTIPLE_IMAGE -> {
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, opts)
+                if (opts.outWidth <= 0 || opts.outHeight <= 0) {
+                    file.delete()
+                    throw IllegalArgumentException("Selected file is not a valid or supported image.")
                 }
             }
             InputPickerType.MULTIPLE_JPG -> {
@@ -403,6 +419,11 @@ class FileStorageManager(private val context: Context) {
                 "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 "jpg", "jpeg" -> "image/jpeg"
                 "png" -> "image/png"
+                "webp" -> "image/webp"
+                "heic" -> "image/heic"
+                "heif" -> "image/heif"
+                "bmp" -> "image/bmp"
+                "gif" -> "image/gif"
                 else -> "application/octet-stream"
             }
         }
@@ -410,7 +431,7 @@ class FileStorageManager(private val context: Context) {
         private fun defaultExtensionFor(type: InputPickerType): String = when (type) {
             InputPickerType.SINGLE_PDF, InputPickerType.MULTIPLE_PDF -> "pdf"
             InputPickerType.SINGLE_DOCX -> "docx"
-            InputPickerType.MULTIPLE_JPG -> "jpg"
+            InputPickerType.MULTIPLE_IMAGE, InputPickerType.MULTIPLE_JPG -> "jpg"
             InputPickerType.MULTIPLE_PNG -> "png"
         }
     }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +66,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ads.AdBannerBar
+import com.example.ads.AdMobManager
 import com.example.components.ErrorBannerCard
 import com.example.components.LocalPrivacyChip
 import com.example.components.PdfPagePreviewStrip
@@ -134,7 +137,9 @@ fun ToolWorkspaceScreen(
                     )
                 )
             }
-            InputPickerType.MULTIPLE_JPG, InputPickerType.MULTIPLE_PNG -> {
+            InputPickerType.MULTIPLE_IMAGE,
+            InputPickerType.MULTIPLE_JPG,
+            InputPickerType.MULTIPLE_PNG -> {
                 photoPickerLauncher.launch(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
@@ -144,20 +149,22 @@ fun ToolWorkspaceScreen(
 
     fun launchImageSafFallback(append: Boolean) {
         appendOnNextPick = append
-        val mimes = if (tool.pickerType == InputPickerType.MULTIPLE_PNG) {
-            arrayOf("image/png")
-        } else {
-            arrayOf("image/jpeg", "image/jpg")
+        val mimes = when (tool.pickerType) {
+            InputPickerType.MULTIPLE_PNG -> arrayOf("image/png")
+            InputPickerType.MULTIPLE_JPG -> arrayOf("image/jpeg", "image/jpg")
+            else -> arrayOf("image/*")
         }
         openMultipleDocsLauncher.launch(mimes)
     }
 
     val supportsMultiFile = tool.pickerType in setOf(
         InputPickerType.MULTIPLE_PDF,
+        InputPickerType.MULTIPLE_IMAGE,
         InputPickerType.MULTIPLE_JPG,
         InputPickerType.MULTIPLE_PNG
     )
     val isImageTool = tool.pickerType in setOf(
+        InputPickerType.MULTIPLE_IMAGE,
         InputPickerType.MULTIPLE_JPG,
         InputPickerType.MULTIPLE_PNG
     )
@@ -216,6 +223,9 @@ fun ToolWorkspaceScreen(
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
+        },
+        bottomBar = {
+            AdBannerBar(modifier = Modifier.navigationBarsPadding())
         }
     ) { innerPadding ->
         Box(
@@ -339,6 +349,7 @@ fun ToolWorkspaceScreen(
                                         InputPickerType.SINGLE_PDF -> "Select a PDF Document"
                                         InputPickerType.MULTIPLE_PDF -> "Select 2 or More PDFs"
                                         InputPickerType.SINGLE_DOCX -> "Select a Word (.docx) Document"
+                                        InputPickerType.MULTIPLE_IMAGE -> "Select Images (JPG, PNG, WebP)"
                                         InputPickerType.MULTIPLE_JPG -> "Select JPG / JPEG Photos"
                                         InputPickerType.MULTIPLE_PNG -> "Select PNG Images"
                                     },
@@ -583,7 +594,10 @@ fun ToolWorkspaceScreen(
                                 result = result,
                                 isSaving = uiState.isSavingDownloads,
                                 onRenameSingle = { toolViewModel.renameSingleOutput(it) },
-                                onSaveAllToDownloads = { toolViewModel.saveAllOutputsToDownloads() },
+                                onSaveAllToDownloads = {
+                                    toolViewModel.saveAllOutputsToDownloads()
+                                    AdMobManager.showInterstitialIfReady(context)
+                                },
                                 onShareOutput = { out ->
                                     val shareIntent = toolViewModel.fileStorageManager.createShareIntent(
                                         file = out.file,

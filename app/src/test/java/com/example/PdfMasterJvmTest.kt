@@ -44,10 +44,11 @@ class PdfMasterJvmTest {
     }
 
     @Test
-    fun `all 18 tools and 4 quick actions are registered with unique IDs`() {
-        assertEquals(18, PdfTool.entries.size)
+    fun `all 19 tools and 4 quick actions including Image to PDF are registered with unique IDs`() {
+        assertEquals(19, PdfTool.entries.size)
         assertEquals(4, PdfTool.quickActions.size)
-        assertEquals(18, PdfTool.entries.map { it.id }.toSet().size)
+        assertEquals(19, PdfTool.entries.map { it.id }.toSet().size)
+        assertTrue(PdfTool.IMAGE_TO_PDF in PdfTool.quickActions)
     }
 
     @Test

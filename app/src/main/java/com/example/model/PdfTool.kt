@@ -39,6 +39,7 @@ enum class InputPickerType {
     SINGLE_PDF,
     MULTIPLE_PDF,
     SINGLE_DOCX,
+    MULTIPLE_IMAGE,
     MULTIPLE_JPG,
     MULTIPLE_PNG
 }
@@ -84,6 +85,20 @@ enum class PdfTool(
         outputExtension = "pdf",
         outputMimeType = "application/pdf"
     ),
+    IMAGE_TO_PDF(
+        id = "image_to_pdf",
+        title = "Image to PDF",
+        shortTitle = "Image to PDF",
+        description = "Convert JPG, PNG, WebP & gallery photos into a clean PDF",
+        category = ToolCategory.CONVERT,
+        icon = Icons.Rounded.PhotoLibrary,
+        accentColor = CatOptimizeCyan,
+        pickerType = InputPickerType.MULTIPLE_IMAGE,
+        defaultOutputSuffix = "_images",
+        outputExtension = "pdf",
+        outputMimeType = "application/pdf",
+        isQuickAction = true
+    ),
     JPG_TO_PDF(
         id = "jpg_to_pdf",
         title = "JPG to PDF",
@@ -93,10 +108,9 @@ enum class PdfTool(
         icon = Icons.Rounded.Image,
         accentColor = CatOptimizeCyan,
         pickerType = InputPickerType.MULTIPLE_JPG,
-        defaultOutputSuffix = "_images",
+        defaultOutputSuffix = "_jpgs",
         outputExtension = "pdf",
-        outputMimeType = "application/pdf",
-        isQuickAction = true
+        outputMimeType = "application/pdf"
     ),
     PNG_TO_PDF(
         id = "png_to_pdf",
@@ -298,7 +312,7 @@ enum class PdfTool(
 
     companion object {
         fun fromId(id: String?): PdfTool = entries.firstOrNull { it.id == id } ?: MERGE_PDF
-        val quickActions: List<PdfTool> = listOf(MERGE_PDF, COMPRESS_PDF, PDF_TO_WORD, JPG_TO_PDF)
+        val quickActions: List<PdfTool> = listOf(IMAGE_TO_PDF, MERGE_PDF, COMPRESS_PDF, PDF_TO_WORD)
     }
 }
 

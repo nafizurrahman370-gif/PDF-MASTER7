@@ -89,10 +89,10 @@ fun SettingsScreen(
             title = { Text("About PDF Master") },
             text = {
                 Text(
-                    "PDF Master is a complete on-device Android PDF utility suite designed for fast, private document workflows.\n\n" +
-                        "• 18 built-in PDF conversion, editing, signing, and security tools\n" +
-                        "• Local document engine powered by PDFBox-Android & native OOXML DOCX processing\n" +
-                        "• Zero cloud uploads — your files stay on your phone\n\n" +
+                    "PDF Master is a complete Android PDF utility suite designed for fast, reliable document workflows.\n\n" +
+                        "• 19 built-in on-device PDF conversion, editing, signing, and security tools\n" +
+                        "• Built-in PDF Viewer & optional AI PDF Assistant (Summarize, Q&A, Study Notes & Translate)\n" +
+                        "• Local document engine powered by PDFBox-Android & native OOXML DOCX processing\n\n" +
                         "Package: ${BuildConfig.APPLICATION_ID}\n" +
                         "Version: ${BuildConfig.VERSION_NAME}"
                 )
@@ -110,10 +110,11 @@ fun SettingsScreen(
             text = {
                 Text(
                     "Your Privacy Comes First:\n\n" +
-                        "1. Local Processing Only: All PDF conversions, merges, splits, compressions, watermarks, signatures, and password operations run entirely on your device. PDF Master never uploads your documents to external servers.\n\n" +
-                        "2. Zero Password Storage: Passwords entered to protect or unlock PDFs are used strictly in memory during processing and are immediately cleared. Passwords are never saved to history, databases, or logs.\n\n" +
-                        "3. Minimal Permissions: PDF Master uses Android's Storage Access Framework and Photo Picker so you explicitly choose which files to open, without broad storage permissions.\n\n" +
-                        "4. Temporary Storage Hygiene: Working files are placed in private app cache and automatically purged when stale or anytime you tap Clear Temporary Cache."
+                        "1. Local PDF Processing: All 19 core PDF tools (conversions, merges, splits, compressions, watermarks, signatures, and password operations) run 100% on your device.\n\n" +
+                        "2. Optional Cloud AI Assistant: Only when you explicitly use the AI PDF Assistant, extracted text (or rendered preview pages for scanned PDFs) is sent securely to Google Gemini via Firebase AI Logic to generate summaries, answers, or translations.\n\n" +
+                        "3. Zero Password Storage: Passwords entered to protect or unlock PDFs are used strictly in memory during processing and immediately cleared.\n\n" +
+                        "4. Minimal Permissions: PDF Master uses Android's Storage Access Framework and Photo Picker without broad storage permissions.\n\n" +
+                        "5. Advertising (Google AdMob): PDF Master uses Google AdMob to display non-intrusive ads. Your PDF documents are never shared with ad networks."
                 )
             },
             confirmButton = {

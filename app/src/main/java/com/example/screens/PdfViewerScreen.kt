@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MenuBook
@@ -78,6 +79,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.components.ErrorBannerCard
 import com.example.components.LocalPrivacyChip
 import com.example.storage.FileStorageManager
+import com.example.ui.theme.VioletSecondary
 import com.example.viewmodel.PdfViewerViewModel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -89,6 +91,7 @@ fun PdfViewerScreen(
     initialDisplayName: String? = null,
     showBackButton: Boolean = false,
     onNavigateBack: () -> Unit = {},
+    onAskAiWithPdf: ((filePath: String, displayName: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewerViewModel: PdfViewerViewModel = viewModel()
 ) {
@@ -276,6 +279,23 @@ fun PdfViewerScreen(
                         )
                     }
                     uiState.documentFile?.let { file ->
+                        if (onAskAiWithPdf != null) {
+                            IconButton(
+                                onClick = {
+                                    onAskAiWithPdf(
+                                        file.absolutePath,
+                                        uiState.displayName.ifBlank { file.name }
+                                    )
+                                },
+                                modifier = Modifier.testTag("viewer_ask_ai_action")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = "Analyze PDF with AI",
+                                    tint = VioletSecondary
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 val intent = viewerViewModel.fileStorageManager.createShareIntent(

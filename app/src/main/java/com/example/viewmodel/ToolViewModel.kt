@@ -189,6 +189,7 @@ class ToolViewModel(application: Application) : AndroidViewModel(application) {
 
             val supportsMultiple = tool.pickerType in setOf(
                 InputPickerType.MULTIPLE_PDF,
+                InputPickerType.MULTIPLE_IMAGE,
                 InputPickerType.MULTIPLE_JPG,
                 InputPickerType.MULTIPLE_PNG
             )
@@ -436,7 +437,7 @@ class ToolViewModel(application: Application) : AndroidViewModel(application) {
                         summary = "Converted Word document into a ${info.pageCount}-page PDF."
                     }
 
-                    PdfTool.JPG_TO_PDF, PdfTool.PNG_TO_PDF -> {
+                    PdfTool.IMAGE_TO_PDF, PdfTool.JPG_TO_PDF, PdfTool.PNG_TO_PDF -> {
                         val out = fileStorageManager.createWorkOutputFile(cleanBaseName, "pdf")
                         ImagePdfConverter.imagesToPdf(
                             imageFiles = files.map { it.localFile },
@@ -445,6 +446,7 @@ class ToolViewModel(application: Application) : AndroidViewModel(application) {
                             margin = opts.margin,
                             autoLandscape = opts.autoLandscape,
                             preserveLosslessPng = (tool == PdfTool.PNG_TO_PDF),
+                            autoDetectPngLossless = (tool == PdfTool.IMAGE_TO_PDF),
                             onProgress = onProgress
                         )
                         outputs.add(

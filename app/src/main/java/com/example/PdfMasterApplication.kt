@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import com.example.ads.AdMobManager
 import com.example.storage.FileStorageManager
 import com.example.storage.HistoryDatabase
 import com.example.storage.HistoryRepository
@@ -27,6 +28,7 @@ class PdfMasterApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         PDFBoxResourceLoader.init(applicationContext)
+        AdMobManager.initialize(applicationContext)
 
         fileStorageManager = FileStorageManager(applicationContext)
         val db = HistoryDatabase.getInstance(applicationContext)
