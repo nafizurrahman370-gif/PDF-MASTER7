@@ -37,9 +37,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.components.LiquidGlassCard
 import com.example.components.LocalPrivacyChip
 import com.example.components.PdfSearchBar
 import com.example.components.ToolGridCard
+import com.example.components.liquidGlassShimmer
 import com.example.model.PdfTool
 import com.example.model.ToolCategory
 import com.example.ui.theme.CobaltPrimary
@@ -103,13 +105,16 @@ fun ToolsScreen(
             }
 
             item(key = "tools_ai_banner") {
-                Surface(
+                LiquidGlassCard(
                     onClick = onOpenAiAssistant,
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, VioletSecondary.copy(alpha = 0.4f)),
+                    shape = RoundedCornerShape(20.dp),
+                    accentTint = VioletSecondary,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .liquidGlassShimmer(
+                            shimmerColor = VioletSecondary.copy(alpha = 0.4f),
+                            durationMillis = 4800
+                        )
                         .testTag("tools_open_ai_card")
                 ) {
                     Row(
@@ -120,7 +125,7 @@ fun ToolsScreen(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(13.dp))
                                 .background(Brush.linearGradient(listOf(VioletSecondary, CobaltPrimary)))
                         ) {
                             Icon(

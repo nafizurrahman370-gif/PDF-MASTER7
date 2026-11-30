@@ -69,6 +69,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ads.AdBannerBar
 import com.example.ads.AdMobManager
 import com.example.components.ErrorBannerCard
+import com.example.components.LiquidGlassCard
 import com.example.components.LocalPrivacyChip
 import com.example.components.PdfPagePreviewStrip
 import com.example.components.ProcessingProgressCard
@@ -181,6 +182,7 @@ fun ToolWorkspaceScreen(
     )
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -220,7 +222,7 @@ fun ToolWorkspaceScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = Color.Transparent
                 )
             )
         },
@@ -244,10 +246,9 @@ fun ToolWorkspaceScreen(
             ) {
                 // Tool Identity Banner
                 item(key = "tool_banner") {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, tool.accentColor.copy(alpha = 0.25f)),
+                    LiquidGlassCard(
+                        shape = RoundedCornerShape(22.dp),
+                        accentTint = tool.accentColor,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -259,7 +260,7 @@ fun ToolWorkspaceScreen(
                                 modifier = Modifier
                                     .size(52.dp)
                                     .clip(RoundedCornerShape(15.dp))
-                                    .background(tool.accentColor.copy(alpha = 0.15f))
+                                    .background(tool.accentColor.copy(alpha = 0.16f))
                             ) {
                                 Icon(
                                     imageVector = tool.icon,

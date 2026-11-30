@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
 import com.example.navigation.PdfMasterApp
+import com.example.ui.motion.enableHighRefreshRate
 import com.example.ui.theme.PdfMasterTheme
 import com.example.viewmodel.MainViewModel
 
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
         enableEdgeToEdge()
+        enableHighRefreshRate(this)
         setContent {
             val mainViewModel: MainViewModel = viewModel()
             val settings by mainViewModel.userSettings.collectAsStateWithLifecycle()

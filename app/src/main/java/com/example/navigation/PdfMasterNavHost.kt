@@ -2,14 +2,34 @@ package com.example.navigation
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.History
@@ -23,23 +43,30 @@ import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -50,6 +77,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ads.AdBannerBar
+import com.example.components.LiquidGlassAmbientBackground
 import com.example.model.PdfTool
 import com.example.screens.AiPdfAssistantScreen
 import com.example.screens.HistoryScreen
@@ -59,6 +87,7 @@ import com.example.screens.SettingsScreen
 import com.example.screens.ToolWorkspaceScreen
 import com.example.screens.ToolsScreen
 import com.example.storage.HistoryEntity
+import com.example.ui.theme.VioletSecondary
 import com.example.viewmodel.MainViewModel
 import java.io.File
 
@@ -169,23 +198,42 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavRail = maxWidth >= 600.dp
+    LiquidGlassAmbientBackground(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavRail = maxWidth >= 600.dp
 
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                if (isTopLevelTab && !useNavRail) {
-                    Column {
-                        AdBannerBar()
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 2.dp
+            Scaffold(
+                containerColor = Color.Transparent,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                bottomBar = {
+                    if (isTopLevelTab && !useNavRail) {
+                        Column(modifier = Modifier.navigationBarsPadding()) {
+                            AdBannerBar()
+                            LiquidGlassBottomDock(
+                                tabs = bottomTabs,
+                                currentRoute = currentRoute,
+                                onSelectTab = ::navigateToTab,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    } else if (isTopLevelTab && useNavRail) {
+                        AdBannerBar(modifier = Modifier.navigationBarsPadding())
+                    }
+                }
+            ) { innerPadding ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    if (isTopLevelTab && useNavRail) {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
                         ) {
                             bottomTabs.forEach { tab ->
                                 val selected = currentRoute == tab.route
-                                NavigationBarItem(
+                                NavigationRailItem(
                                     selected = selected,
                                     onClick = { navigateToTab(tab.route) },
                                     icon = {
@@ -194,59 +242,38 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
                                             contentDescription = tab.label
                                         )
                                     },
-                                    label = {
-                                        Text(
-                                            text = tab.label,
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                                    ),
+                                    label = { Text(tab.label) },
                                     modifier = Modifier.testTag(tab.testTag)
                                 )
                             }
                         }
                     }
-                } else if (isTopLevelTab && useNavRail) {
-                    AdBannerBar(modifier = Modifier.navigationBarsPadding())
-                }
-            }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (isTopLevelTab && useNavRail) {
-                    NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ) {
-                        bottomTabs.forEach { tab ->
-                            val selected = currentRoute == tab.route
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateToTab(tab.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label) },
-                                modifier = Modifier.testTag(tab.testTag)
-                            )
-                        }
-                    }
-                }
 
-                NavHost(
-                    navController = navController,
-                    startDestination = Routes.HOME,
-                    modifier = Modifier.weight(1f)
-                ) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = Routes.HOME,
+                        enterTransition = {
+                            fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                                scaleIn(
+                                    initialScale = 0.985f,
+                                    animationSpec = tween(220, easing = FastOutSlowInEasing)
+                                )
+                        },
+                        exitTransition = {
+                            fadeOut(animationSpec = tween(160, easing = FastOutSlowInEasing))
+                        },
+                        popEnterTransition = {
+                            fadeIn(animationSpec = tween(200, easing = FastOutSlowInEasing)) +
+                                scaleIn(
+                                    initialScale = 0.99f,
+                                    animationSpec = tween(200, easing = FastOutSlowInEasing)
+                                )
+                        },
+                        popExitTransition = {
+                            fadeOut(animationSpec = tween(150, easing = FastOutSlowInEasing))
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
                     composable(Routes.HOME) {
                         HomeScreen(
                             searchQuery = searchQuery,
@@ -386,7 +413,131 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
                             onNavigateBack = { navController.popBackStack() }
                         )
                     }
+                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassBottomDock(
+    tabs: List<BottomNavTab>,
+    currentRoute: String?,
+    onSelectTab: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.35f
+    val dockShape = RoundedCornerShape(26.dp)
+    val baseFill = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.78f else 0.84f)
+    val specularBrush = Brush.linearGradient(
+        colors = if (isDark) {
+            listOf(
+                Color.White.copy(alpha = 0.14f),
+                baseFill,
+                VioletSecondary.copy(alpha = 0.10f)
+            )
+        } else {
+            listOf(
+                Color.White.copy(alpha = 0.94f),
+                baseFill,
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+            )
+        }
+    )
+    val rimBrush = Brush.linearGradient(
+        colors = if (isDark) {
+            listOf(
+                Color.White.copy(alpha = 0.34f),
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                Color.White.copy(alpha = 0.12f)
+            )
+        } else {
+            listOf(
+                Color.White,
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                Color.White.copy(alpha = 0.65f)
+            )
+        }
+    )
+
+    Row(
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(dockShape)
+            .background(baseFill)
+            .background(specularBrush)
+            .border(BorderStroke(1.2.dp, rimBrush), dockShape)
+            .padding(horizontal = 6.dp, vertical = 6.dp)
+    ) {
+        tabs.forEach { tab ->
+            val selected = currentRoute == tab.route
+            val iconScale by animateFloatAsState(
+                targetValue = if (selected) 1.12f else 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                ),
+                label = "dock_icon_scale_${tab.route}"
+            )
+            val pillAlpha by animateFloatAsState(
+                targetValue = if (selected) 1f else 0f,
+                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                label = "dock_pill_alpha_${tab.route}"
+            )
+            val interactionSource = remember { MutableInteractionSource() }
+            val itemShape = RoundedCornerShape(18.dp)
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .minimumInteractiveComponentSize()
+                    .clip(itemShape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.18f * pillAlpha),
+                                VioletSecondary.copy(alpha = 0.14f * pillAlpha)
+                            )
+                        )
+                    )
+                    .border(
+                        width = if (selected) 1.dp else 0.dp,
+                        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else Color.Transparent,
+                        shape = itemShape
+                    )
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = ripple(bounded = true),
+                        onClick = { onSelectTab(tab.route) }
+                    )
+                    .padding(vertical = 6.dp, horizontal = 4.dp)
+                    .testTag(tab.testTag)
+            ) {
+                Icon(
+                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                    contentDescription = tab.label,
+                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        }
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

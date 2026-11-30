@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -142,51 +143,57 @@ fun PdfMasterBrandMark(modifier: Modifier = Modifier) {
 fun PdfSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
-    placeholder: String = "Search 18 PDF tools…",
+    placeholder: String = "Search 19 PDF tools…",
     modifier: Modifier = Modifier
 ) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        placeholder = {
-            Text(
-                text = placeholder,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = "Search tools",
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.testTag("clear_search_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Clear search"
-                    )
+    LiquidGlassCard(
+        shape = RoundedCornerShape(18.dp),
+        accentTint = MaterialTheme.colorScheme.primary,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = "Search tools",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onQueryChange("") },
+                        modifier = Modifier.testTag("clear_search_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear search"
+                        )
+                    }
                 }
-            }
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("tool_search_input")
-    )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(18.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                unfocusedBorderColor = Color.Transparent
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("tool_search_input")
+        )
+    }
 }
 
 @Composable
@@ -201,13 +208,16 @@ fun ToolGridCard(
         targetValue = if (isFavorite) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
         label = "favorite_star_tint"
     )
+    val starScale by animateFloatAsState(
+        targetValue = if (isFavorite) 1.15f else 1f,
+        animationSpec = spring(dampingRatio = 0.45f, stiffness = 420f),
+        label = "favorite_star_scale"
+    )
 
-    Card(
+    LiquidGlassCard(
+        shape = RoundedCornerShape(22.dp),
+        accentTint = tool.accentColor,
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp, pressedElevation = 4.dp),
         modifier = modifier
             .fillMaxWidth()
             .testTag("tool_card_${tool.id}")
@@ -230,10 +240,15 @@ fun ToolGridCard(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    tool.accentColor.copy(alpha = 0.18f),
-                                    tool.accentColor.copy(alpha = 0.08f)
+                                    tool.accentColor.copy(alpha = 0.24f),
+                                    tool.accentColor.copy(alpha = 0.10f)
                                 )
                             )
+                        )
+                        .border(
+                            1.dp,
+                            tool.accentColor.copy(alpha = 0.28f),
+                            RoundedCornerShape(14.dp)
                         )
                 ) {
                     Icon(
@@ -247,14 +262,19 @@ fun ToolGridCard(
                 IconButton(
                     onClick = onToggleFavorite,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(40.dp)
                         .testTag("fav_toggle_${tool.id}")
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                         contentDescription = if (isFavorite) "Remove ${tool.title} from favorites" else "Add ${tool.title} to favorites",
                         tint = starTint,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer {
+                                scaleX = starScale
+                                scaleY = starScale
+                            }
                     )
                 }
             }
@@ -770,9 +790,8 @@ fun ResultSuccessSection(
 
 @Composable
 fun LocalPrivacyChip(modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+    LiquidGlassPill(
+        accentTint = MaterialTheme.colorScheme.primary,
         modifier = modifier
     ) {
         Row(
@@ -789,7 +808,7 @@ fun LocalPrivacyChip(modifier: Modifier = Modifier) {
             Text(
                 text = "100% On-Device Private Processing",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

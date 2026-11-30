@@ -59,9 +59,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.components.LiquidGlassCard
+import com.example.components.LiquidGlassCircleButton
+import com.example.components.LiquidSpringEntrance
 import com.example.components.PdfMasterBrandMark
 import com.example.components.PdfSearchBar
 import com.example.components.ToolGridCard
+import com.example.components.liquidGlassShimmer
 import com.example.model.PdfTool
 import com.example.storage.FileStorageManager
 import com.example.storage.HistoryEntity
@@ -139,155 +143,160 @@ fun HomeScreen(
                     PdfMasterBrandMark()
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = VioletSecondary.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, VioletSecondary.copy(alpha = 0.35f))
+                        LiquidGlassCircleButton(
+                            onClick = onOpenAiAssistant,
+                            accentTint = VioletSecondary,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("home_ai_assistant_button")
                         ) {
-                            IconButton(
-                                onClick = onOpenAiAssistant,
-                                modifier = Modifier.testTag("home_ai_assistant_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = "Open AI PDF Assistant",
-                                    tint = VioletSecondary
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = "Open AI PDF Assistant",
+                                tint = VioletSecondary,
+                                modifier = Modifier.size(21.dp)
+                            )
                         }
 
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                        LiquidGlassCircleButton(
+                            onClick = onOpenPdfViewer,
+                            accentTint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("home_pdf_viewer_button")
                         ) {
-                            IconButton(
-                                onClick = onOpenPdfViewer,
-                                modifier = Modifier.testTag("home_pdf_viewer_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MenuBook,
-                                    contentDescription = "Open PDF Viewer",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.MenuBook,
+                                contentDescription = "Open PDF Viewer",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(21.dp)
+                            )
                         }
 
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        LiquidGlassCircleButton(
+                            onClick = { onToggleTheme(isDark) },
+                            accentTint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("home_theme_toggle")
                         ) {
-                            IconButton(
-                                onClick = { onToggleTheme(isDark) },
-                                modifier = Modifier.testTag("home_theme_toggle")
-                            ) {
-                                Icon(
-                                    imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                    contentDescription = if (isDark) "Switch to light theme" else "Switch to dark theme",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                            Icon(
+                                imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                contentDescription = if (isDark) "Switch to light theme" else "Switch to dark theme",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(21.dp)
+                            )
                         }
 
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        LiquidGlassCircleButton(
+                            onClick = onOpenSettings,
+                            accentTint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("home_settings_button")
                         ) {
-                            IconButton(
-                                onClick = onOpenSettings,
-                                modifier = Modifier.testTag("home_settings_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Settings,
-                                    contentDescription = "Open settings",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = "Open settings",
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(21.dp)
+                            )
                         }
                     }
                 }
             }
 
-            // Premium Hero Card
+            // Premium Liquid Glass Hero Card
             item(key = "hero") {
-                Card(
-                    shape = RoundedCornerShape(26.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(216.dp)
+                LiquidSpringEntrance(delayMillis = 20) {
+                    Card(
+                        shape = RoundedCornerShape(28.dp),
+                        border = BorderStroke(
+                            1.2.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.65f),
+                                    CobaltPrimary.copy(alpha = 0.35f),
+                                    VioletSecondary.copy(alpha = 0.55f)
+                                )
+                            )
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_hero_pdf_workspace_1795929878334),
-                            contentDescription = "PDF workspace visual",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(
-                                            CobaltPrimaryDark.copy(alpha = 0.90f),
-                                            CobaltPrimary.copy(alpha = 0.80f),
-                                            VioletSecondary.copy(alpha = 0.86f)
+                                .fillMaxWidth()
+                                .height(216.dp)
+                                .liquidGlassShimmer(durationMillis = 5200)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_hero_pdf_workspace_1795929878334),
+                                contentDescription = "PDF workspace visual",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(
+                                                CobaltPrimaryDark.copy(alpha = 0.86f),
+                                                CobaltPrimary.copy(alpha = 0.74f),
+                                                VioletSecondary.copy(alpha = 0.82f)
+                                            )
                                         )
                                     )
-                                )
-                        )
+                            )
 
-                        Column(
-                            verticalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(20.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = Color.White.copy(alpha = 0.18f),
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f))
+                            Column(
+                                verticalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(20.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = Color.White.copy(alpha = 0.22f),
+                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.42f))
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.VerifiedUser,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.VerifiedUser,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "19 Pro Tools • Reader & AI Assistant",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+
+                                Column {
                                     Text(
-                                        text = "19 Pro Tools • Reader & AI Assistant",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color.White
+                                        text = stringResource(id = R.string.hero_title),
+                                        style = MaterialTheme.typography.headlineLarge,
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = stringResource(id = R.string.hero_subtitle),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color.White.copy(alpha = 0.92f)
                                     )
                                 }
-                            }
-
-                            Column {
-                                Text(
-                                    text = stringResource(id = R.string.hero_title),
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = stringResource(id = R.string.hero_subtitle),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color.White.copy(alpha = 0.90f)
-                                )
                             }
                         }
                     }
@@ -305,132 +314,136 @@ fun HomeScreen(
             // Featured AI PDF Assistant & Built-in Reader Launch Cards
             if (searchQuery.isBlank()) {
                 item(key = "ai_assistant_card") {
-                    Surface(
-                        onClick = onOpenAiAssistant,
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.2.dp, VioletSecondary.copy(alpha = 0.42f)),
-                        shadowElevation = 2.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("home_open_ai_assistant_card")
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                    LiquidSpringEntrance(delayMillis = 70) {
+                        LiquidGlassCard(
+                            onClick = onOpenAiAssistant,
+                            shape = RoundedCornerShape(22.dp),
+                            accentTint = VioletSecondary,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 14.dp)
+                                .liquidGlassShimmer(
+                                    shimmerColor = VioletSecondary.copy(alpha = 0.45f),
+                                    durationMillis = 4800
+                                )
+                                .testTag("home_open_ai_assistant_card")
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .size(46.dp)
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(VioletSecondary, CobaltPrimary)
-                                        )
-                                    )
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 14.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = "AI PDF Assistant",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "AI PDF Assistant",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = VioletSecondary.copy(alpha = 0.14f)
-                                    ) {
-                                        Text(
-                                            text = "AI",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = VioletSecondary,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(VioletSecondary, CobaltPrimary)
+                                            )
                                         )
-                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = "AI PDF Assistant",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(24.dp)
+                                    )
                                 }
-                                Text(
-                                    text = "Summarize, ask questions, extract notes & translate PDFs",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "AI PDF Assistant",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = VioletSecondary.copy(alpha = 0.16f)
+                                        ) {
+                                            Text(
+                                                text = "AI",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = VioletSecondary,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "Summarize, ask questions, extract notes & translate PDFs",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = "Open AI PDF Assistant",
+                                    tint = VioletSecondary,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = "Open AI PDF Assistant",
-                                tint = VioletSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
                         }
                     }
                 }
 
                 item(key = "pdf_viewer_card") {
-                    Surface(
-                        onClick = onOpenPdfViewer,
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
-                        shadowElevation = 1.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("home_open_pdf_viewer_card")
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                    LiquidSpringEntrance(delayMillis = 120) {
+                        LiquidGlassCard(
+                            onClick = onOpenPdfViewer,
+                            shape = RoundedCornerShape(22.dp),
+                            accentTint = CobaltPrimary,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 14.dp)
+                                .testTag("home_open_pdf_viewer_card")
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .size(46.dp)
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(CobaltPrimary, VioletSecondary)
-                                        )
-                                    )
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 14.dp)
                             ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(CobaltPrimary, VioletSecondary)
+                                            )
+                                        )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MenuBook,
+                                        contentDescription = "PDF Viewer",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "PDF Viewer & Reader",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Open and read PDF files directly from device storage",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                                 Icon(
-                                    imageVector = Icons.Rounded.MenuBook,
-                                    contentDescription = "PDF Viewer",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = "Open PDF Viewer",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "PDF Viewer & Reader",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Open and read PDF files directly from device storage",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = "Open PDF Viewer",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
                         }
                     }
                 }
@@ -646,12 +659,10 @@ private fun QuickActionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    LiquidGlassCard(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
+        shape = RoundedCornerShape(20.dp),
+        accentTint = tool.accentColor,
         modifier = modifier.testTag("quick_action_${tool.id}")
     ) {
         Row(
@@ -664,8 +675,15 @@ private fun QuickActionCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tool.accentColor.copy(alpha = 0.14f))
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                tool.accentColor.copy(alpha = 0.22f),
+                                tool.accentColor.copy(alpha = 0.10f)
+                            )
+                        )
+                    )
             ) {
                 Icon(
                     imageVector = tool.icon,
@@ -709,13 +727,11 @@ private fun RecentDocumentMiniCard(
         else -> Icons.Rounded.Description
     }
 
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
-            .width(230.dp)
-            .clickable { onOpen() }
+    LiquidGlassCard(
+        onClick = onOpen,
+        shape = RoundedCornerShape(20.dp),
+        accentTint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.width(230.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -727,7 +743,7 @@ private fun RecentDocumentMiniCard(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f))
                 ) {
                     Icon(
                         imageVector = icon,
@@ -766,7 +782,7 @@ private fun RecentDocumentMiniCard(
                 )
                 IconButton(
                     onClick = onShare,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Share,
