@@ -25,6 +25,38 @@ android {
     buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
     buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
 
+    // Read provisioned google-services.json at build time as a safe runtime initialization fallback
+    // in case FirebaseOptions.fromResource(context) fails to resolve string resources on a device.
+    val gsFile = file("google-services.json")
+    var fbAppId = ""
+    var fbApiKey = ""
+    var fbProjectId = ""
+    var fbSenderId = ""
+    var fbStorageBucket = ""
+    if (gsFile.exists()) {
+      @Suppress("UNCHECKED_CAST")
+      val root = groovy.json.JsonSlurper().parse(gsFile) as? Map<String, Any?>
+      val projectInfo = root?.get("project_info") as? Map<String, Any?>
+      fbProjectId = projectInfo?.get("project_id")?.toString().orEmpty()
+      fbSenderId = projectInfo?.get("project_number")?.toString().orEmpty()
+      fbStorageBucket = projectInfo?.get("storage_bucket")?.toString().orEmpty()
+      val clients = root?.get("client") as? List<Map<String, Any?>>
+      val matchedClient = clients?.firstOrNull { client ->
+        val clientInfo = client["client_info"] as? Map<String, Any?>
+        val androidInfo = clientInfo?.get("android_client_info") as? Map<String, Any?>
+        androidInfo?.get("package_name")?.toString() == applicationId
+      } ?: clients?.firstOrNull()
+      val clientInfo = matchedClient?.get("client_info") as? Map<String, Any?>
+      fbAppId = clientInfo?.get("mobilesdk_app_id")?.toString().orEmpty()
+      val apiKeys = matchedClient?.get("api_key") as? List<Map<String, Any?>>
+      fbApiKey = apiKeys?.firstOrNull()?.get("current_key")?.toString().orEmpty()
+    }
+    buildConfigField("String", "FIREBASE_APP_ID", "\"$fbAppId\"")
+    buildConfigField("String", "FIREBASE_API_KEY", "\"$fbApiKey\"")
+    buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$fbProjectId\"")
+    buildConfigField("String", "FIREBASE_GCM_SENDER_ID", "\"$fbSenderId\"")
+    buildConfigField("String", "FIREBASE_STORAGE_BUCKET", "\"$fbStorageBucket\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 

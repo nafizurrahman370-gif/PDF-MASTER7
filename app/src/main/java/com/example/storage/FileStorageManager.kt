@@ -52,15 +52,18 @@ class FileStorageManager(private val context: Context) {
 
     suspend fun copyUriToWorkCache(
         uri: Uri,
-        expectedType: InputPickerType
+        expectedType: InputPickerType,
+        relaxExtensionCheck: Boolean = false
     ): Result<ImportedFileResult> = withContext(Dispatchers.IO) {
         try {
             val contentResolver = context.contentResolver
-            val rawName = queryDisplayName(uri) ?: "document_${System.currentTimeMillis()}"
+            val rawName = queryDisplayName(uri) ?: "document_${System.currentTimeMillis()}.${defaultExtensionFor(expectedType)}"
             val detectedMime = contentResolver.getType(uri) ?: guessMimeFromName(rawName)
 
             val ext = rawName.substringAfterLast('.', "").lowercase(Locale.US)
-            validateExtensionAndMime(expectedType, ext, detectedMime)
+            if (!relaxExtensionCheck) {
+                validateExtensionAndMime(expectedType, ext, detectedMime)
+            }
 
             val safeName = sanitizeFilename(rawName).ifBlank {
                 "input_${System.currentTimeMillis()}.${defaultExtensionFor(expectedType)}"

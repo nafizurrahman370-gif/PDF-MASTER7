@@ -53,7 +53,7 @@ class AiPdfViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as PdfMasterApplication
     private val fileStorageManager: FileStorageManager = app.fileStorageManager
     private val historyRepository = app.historyRepository
-    private val aiService = AiPdfService()
+    private val aiService = AiPdfService(application.applicationContext)
 
     private val _uiState = MutableStateFlow(AiPdfUiState())
     val uiState: StateFlow<AiPdfUiState> = _uiState.asStateFlow()

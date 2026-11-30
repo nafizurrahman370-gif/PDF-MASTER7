@@ -1,10 +1,13 @@
 package com.example.screens
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
+import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,9 +19,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.DarkMode
@@ -26,12 +32,12 @@ import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -49,15 +55,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
+import com.example.R
+import com.example.components.LiquidGlassCard
+import com.example.components.LiquidSpringEntrance
 import com.example.storage.CompressionLevel
 import com.example.storage.FileStorageManager
 import com.example.storage.UserSettings
+import com.example.ui.theme.CobaltPrimary
 import com.example.ui.theme.ThemePreference
+import com.example.ui.theme.VioletSecondary
+
+private const val DEVELOPER_NAME = "MUSFIKUR07"
+private const val INSTAGRAM_HANDLE = "@_musfikur07_"
+private const val INSTAGRAM_PROFILE_URL = "https://www.instagram.com/_musfikur07_?evlk=bmdzcHFmcmQxMndm"
 
 @Composable
 fun SettingsScreen(
@@ -93,6 +113,8 @@ fun SettingsScreen(
                         "• 19 built-in on-device PDF conversion, editing, signing, and security tools\n" +
                         "• Built-in PDF Viewer & optional AI PDF Assistant (Summarize, Q&A, Study Notes & Translate)\n" +
                         "• Local document engine powered by PDFBox-Android & native OOXML DOCX processing\n\n" +
+                        "Developer: $DEVELOPER_NAME\n" +
+                        "Instagram: $INSTAGRAM_HANDLE\n" +
                         "Package: ${BuildConfig.APPLICATION_ID}\n" +
                         "Version: ${BuildConfig.VERSION_NAME}"
                 )
@@ -130,12 +152,23 @@ fun SettingsScreen(
             text = {
                 Text(
                     "Need assistance with PDF Master or have a feature request?\n\n" +
-                        "Support Email: support@pdfmaster.app\n" +
-                        "Developer: Musfikur — PDF Master Android Team"
+                        "Developer: $DEVELOPER_NAME\n" +
+                        "Instagram: $INSTAGRAM_HANDLE\n" +
+                        "Support Email: support@pdfmaster.app"
                 )
             },
             confirmButton = {
                 Button(
+                    onClick = {
+                        openExternalUrl(context, INSTAGRAM_PROFILE_URL, "Unable to open Instagram.")
+                        showContactDialog = false
+                    }
+                ) {
+                    Text("Open Instagram")
+                }
+            },
+            dismissButton = {
+                TextButton(
                     onClick = {
                         val intent = Intent(Intent.ACTION_SENDTO).apply {
                             data = Uri.parse("mailto:support@pdfmaster.app")
@@ -147,9 +180,6 @@ fun SettingsScreen(
                 ) {
                     Text("Email Support")
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showContactDialog = false }) { Text("Close") }
             }
         )
     }
@@ -239,6 +269,126 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        // Developer & Social Card (MUSFIKUR07 + Instagram)
+        item(key = "developer_card") {
+            LiquidSpringEntrance(delayMillis = 20) {
+                SettingsCardContainer(
+                    title = "Developer",
+                    icon = Icons.Rounded.Person,
+                    accentTint = VioletSecondary
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_developer_profile")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(CobaltPrimary, VioletSecondary)
+                                    )
+                                )
+                        ) {
+                            Text(
+                                text = "M",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = stringResource(R.string.developer_name),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.Rounded.Verified,
+                                    contentDescription = "Verified Developer",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.developer_role),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                openExternalUrl(
+                                    context = context,
+                                    url = INSTAGRAM_PROFILE_URL,
+                                    errorMessage = "Unable to open Instagram profile."
+                                )
+                            }
+                            .padding(vertical = 12.dp)
+                            .testTag("settings_instagram")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            Color(0xFFF58529),
+                                            Color(0xFFDD2A7B),
+                                            Color(0xFF8134AF)
+                                        )
+                                    )
+                                )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CameraAlt,
+                                contentDescription = "Instagram",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Follow on Instagram",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = INSTAGRAM_HANDLE,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = "Open Instagram link",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -369,7 +519,7 @@ fun SettingsScreen(
                 SettingsActionRow(
                     icon = Icons.Rounded.Info,
                     title = "About PDF Master",
-                    subtitle = "Version ${BuildConfig.VERSION_NAME} • On-device PDF engine",
+                    subtitle = "Version ${BuildConfig.VERSION_NAME} • By $DEVELOPER_NAME",
                     onClick = { showAboutDialog = true },
                     testTag = "settings_about"
                 )
@@ -377,7 +527,7 @@ fun SettingsScreen(
                 SettingsActionRow(
                     icon = Icons.Rounded.PrivacyTip,
                     title = "Privacy Policy",
-                    subtitle = "Zero uploads • Zero password retention",
+                    subtitle = "Local PDF engine • Optional Cloud AI",
                     onClick = { showPrivacyDialog = true },
                     testTag = "settings_privacy"
                 )
@@ -385,7 +535,7 @@ fun SettingsScreen(
                 SettingsActionRow(
                     icon = Icons.Rounded.Email,
                     title = "Contact Us",
-                    subtitle = "support@pdfmaster.app",
+                    subtitle = "$DEVELOPER_NAME • support@pdfmaster.app",
                     onClick = { showContactDialog = true },
                     testTag = "settings_contact"
                 )
@@ -402,16 +552,25 @@ fun SettingsScreen(
     }
 }
 
+private fun openExternalUrl(context: Context, url: String, errorMessage: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    runCatching {
+        context.startActivity(intent)
+    }.onFailure {
+        Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
 private fun SettingsCardContainer(
     title: String,
     icon: ImageVector,
+    accentTint: Color = MaterialTheme.colorScheme.primary,
     content: @Composable () -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    LiquidGlassCard(
+        shape = RoundedCornerShape(22.dp),
+        accentTint = accentTint,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -419,14 +578,14 @@ private fun SettingsCardContainer(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = accentTint,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = accentTint
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))

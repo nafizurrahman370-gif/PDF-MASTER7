@@ -1,5 +1,6 @@
 package com.example.ai
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import com.example.pdf.PdfPasswordRequiredException
@@ -71,7 +72,7 @@ data class PdfAiDocumentContext(
     val truncated: Boolean = false
 )
 
-class AiPdfService {
+class AiPdfService(private val appContext: Context) {
 
     companion object {
         private const val TAG = "AiPdfService"
@@ -93,6 +94,7 @@ class AiPdfService {
 
     // Lazily initialized so App Check is always configured first in MainActivity.onCreate()
     private val model by lazy {
+        ensureFirebaseInitialized(appContext)
         Firebase.ai.generativeModel(
             modelName = MODEL_NAME,
             generationConfig = generationConfig {

@@ -146,11 +146,21 @@ fun PdfMasterApp(mainViewModel: MainViewModel) {
     val selectedCategory by mainViewModel.selectedCategory.collectAsStateWithLifecycle()
     val tempCacheSize by mainViewModel.tempCacheSizeBytes.collectAsStateWithLifecycle()
     val toastMessage by mainViewModel.toastMessage.collectAsStateWithLifecycle()
+    val incomingPdfRequest by mainViewModel.incomingPdfRequest.collectAsStateWithLifecycle()
 
     LaunchedEffect(toastMessage) {
         toastMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
             mainViewModel.consumeToast()
+        }
+    }
+
+    LaunchedEffect(incomingPdfRequest) {
+        incomingPdfRequest?.let { req ->
+            navController.navigate(Routes.pdfViewerFile(req.localFilePath, req.displayName)) {
+                popUpTo(Routes.HOME) { inclusive = false }
+            }
+            mainViewModel.consumeIncomingPdfRequest()
         }
     }
 

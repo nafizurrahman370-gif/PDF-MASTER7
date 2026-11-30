@@ -1,9 +1,11 @@
 package com.example.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.PdfMasterApplication
+import com.example.model.InputPickerType
 import com.example.model.ToolCategory
 import com.example.storage.CompressionLevel
 import com.example.storage.FileStorageManager
@@ -18,6 +20,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
+
+data class IncomingPdfRequest(
+    val id: Long,
+    val localFilePath: String,
+    val displayName: String
+)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -51,8 +59,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
 
+    private val _incomingPdfRequest = MutableStateFlow<IncomingPdfRequest?>(null)
+    val incomingPdfRequest: StateFlow<IncomingPdfRequest?> = _incomingPdfRequest.asStateFlow()
+
     init {
         refreshCacheSize()
+    }
+
+    fun handleIncomingPdfUri(uri: Uri) {
+        viewModelScope.launch {
+            val result = fileStorageManager.copyUriToWorkCache(
+                uri = uri,
+                expectedType = InputPickerType.SINGLE_PDF,
+                relaxExtensionCheck = true
+            )
+            result.onSuccess { imported ->
+                val cleanDisplayName = FileStorageManager.ensureExtension(
+                    imported.displayName.ifBlank { "Shared Document" },
+                    "pdf"
+                )
+                _incomingPdfRequest.value = IncomingPdfRequest(
+                    id = System.currentTimeMillis(),
+                    localFilePath = imported.file.absolutePath,
+                    displayName = cleanDisplayName
+                )
+            }.onFailure { err ->
+                _toastMessage.value = err.message ?: "Unable to open shared PDF file."
+            }
+        }
+    }
+
+    fun consumeIncomingPdfRequest() {
+        _incomingPdfRequest.value = null
     }
 
     fun updateSearchQuery(query: String) {
