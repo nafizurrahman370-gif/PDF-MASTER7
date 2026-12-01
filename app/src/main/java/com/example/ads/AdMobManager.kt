@@ -3,124 +3,77 @@ package com.example.ads
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import com.example.BuildConfig
-import com.google.android.gms.ads.AdError
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.FullScreenContentCallback
-import com.google.android.gms.ads.LoadAdError
-import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.interstitial.InterstitialAd
-import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import com.startapp.sdk.adsbase.Ad
+import com.startapp.sdk.adsbase.StartAppAd
+import com.startapp.sdk.adsbase.StartAppSDK
+import com.startapp.sdk.adsbase.adlisteners.AdDisplayListener
 import java.util.concurrent.atomic.AtomicBoolean
 
+/**
+ * Centralized Start.io SDK manager (App ID: 211423479).
+ * Keeps existing call-sites working cleanly with frequency-capped interstitials.
+ */
 object AdMobManager {
 
-    private const val TAG = "AdMobManager"
+    private const val TAG = "StartIoAdManager"
     private const val INTERSTITIAL_COOLDOWN_MS = 90_000L
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val mainHandler = Handler(Looper.getMainLooper())
     private val initialized = AtomicBoolean(false)
-    private val isLoadingInterstitial = AtomicBoolean(false)
-
-    @Volatile
-    private var cachedInterstitial: InterstitialAd? = null
 
     @Volatile
     private var lastShownTimestampMs: Long = 0L
 
-    val bannerAdUnitId: String
-        get() = BuildConfig.ADMOB_BANNER_UNIT_ID
-
-    val interstitialAdUnitId: String
-        get() = BuildConfig.ADMOB_INTERSTITIAL_UNIT_ID
+    val appId: String
+        get() = BuildConfig.STARTIO_APP_ID
 
     fun initialize(context: Context) {
         if (!initialized.compareAndSet(false, true)) return
-        val appContext = context.applicationContext
-        scope.launch {
-            runCatching {
-                MobileAds.initialize(appContext) {
-                    mainHandler.post { preloadInterstitial(appContext) }
-                }
-            }.onFailure { err ->
-                Log.w(TAG, "AdMob initialization skipped: ${err.message}")
-            }
-        }
-    }
-
-    fun preloadInterstitial(context: Context) {
-        if (cachedInterstitial != null || !isLoadingInterstitial.compareAndSet(false, true)) {
-            return
-        }
-        val appContext = context.applicationContext
-        mainHandler.post {
-            runCatching {
-                val request = AdRequest.Builder().build()
-                InterstitialAd.load(
-                    appContext,
-                    interstitialAdUnitId,
-                    request,
-                    object : InterstitialAdLoadCallback() {
-                        override fun onAdLoaded(ad: InterstitialAd) {
-                            cachedInterstitial = ad
-                            isLoadingInterstitial.set(false)
-                        }
-
-                        override fun onAdFailedToLoad(error: LoadAdError) {
-                            cachedInterstitial = null
-                            isLoadingInterstitial.set(false)
-                            Log.d(TAG, "Interstitial failed to load: ${error.message}")
-                        }
-                    }
-                )
-            }.onFailure {
-                isLoadingInterstitial.set(false)
-            }
+        runCatching {
+            StartAppSDK.initParams(context.applicationContext, appId)
+                .setReturnAdsEnabled(false)
+                .init()
+            StartAppSDK.setTestAdsEnabled(BuildConfig.DEBUG)
+            Log.d(TAG, "Start.io SDK initialized (testAds=${BuildConfig.DEBUG})")
+        }.onFailure { err ->
+            initialized.set(false)
+            Log.w(TAG, "Start.io initialization skipped: ${err.message}")
         }
     }
 
     /**
-     * Shows a frequency-capped interstitial ad if loaded and cooldown has elapsed.
-     * Always invokes [onComplete] so user actions are never blocked if no ad is ready.
+     * Shows a frequency-capped Start.io interstitial ad if cooldown has elapsed.
+     * Always invokes [onComplete] so user actions are never blocked.
      */
     fun showInterstitialIfReady(
         context: Context,
         onComplete: () -> Unit = {}
     ) {
         val activity = context.findActivity()
-        val ad = cachedInterstitial
         val now = System.currentTimeMillis()
         val cooldownPassed = (now - lastShownTimestampMs) >= INTERSTITIAL_COOLDOWN_MS
 
-        if (activity == null || ad == null || !cooldownPassed || activity.isFinishing || activity.isDestroyed) {
-            preloadInterstitial(context)
+        if (activity == null || !cooldownPassed || activity.isFinishing || activity.isDestroyed) {
             onComplete()
             return
         }
 
-        cachedInterstitial = null
         lastShownTimestampMs = now
+        val displayed = runCatching {
+            StartAppAd(activity).showAd(
+                object : AdDisplayListener {
+                    override fun adHidden(ad: Ad?) = onComplete()
+                    override fun adDisplayed(ad: Ad?) = Unit
+                    override fun adClicked(ad: Ad?) = Unit
+                    override fun adNotDisplayed(ad: Ad?) = onComplete()
+                }
+            )
+        }.getOrDefault(false)
 
-        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() {
-                preloadInterstitial(activity.applicationContext)
-                onComplete()
-            }
-
-            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                preloadInterstitial(activity.applicationContext)
-                onComplete()
-            }
+        if (!displayed) {
+            onComplete()
         }
-        ad.show(activity)
     }
 
     private tailrec fun Context.findActivity(): Activity? = when (this) {

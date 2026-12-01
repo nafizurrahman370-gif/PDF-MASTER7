@@ -44,6 +44,7 @@ pdfboxAndroid = "2.0.27.0"
 coreSplashscreen = "1.0.1"
 exifinterface = "1.3.7"
 playServicesAds = "25.5.0"
+startioSdk = "5.5.2"
 
 
 [libraries]
@@ -102,6 +103,7 @@ pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+startio-sdk = { group = "com.startapp", name = "inapp-sdk", version.ref = "startioSdk" }
 
 
 [plugins]

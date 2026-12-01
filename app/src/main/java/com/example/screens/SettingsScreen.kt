@@ -136,7 +136,7 @@ fun SettingsScreen(
                         "2. Optional Cloud AI Assistant: Only when you explicitly use the AI PDF Assistant, extracted text (or rendered preview pages for scanned PDFs) is sent securely to Google Gemini via Firebase AI Logic to generate summaries, answers, or translations.\n\n" +
                         "3. Zero Password Storage: Passwords entered to protect or unlock PDFs are used strictly in memory during processing and immediately cleared.\n\n" +
                         "4. Minimal Permissions: PDF Master uses Android's Storage Access Framework and Photo Picker without broad storage permissions.\n\n" +
-                        "5. Advertising (Google AdMob): PDF Master uses Google AdMob to display non-intrusive ads. Your PDF documents are never shared with ad networks."
+                        "5. Advertising (Start.io): PDF Master uses Start.io to display non-intrusive ads. Your PDF documents are never shared with ad networks."
                 )
             },
             confirmButton = {

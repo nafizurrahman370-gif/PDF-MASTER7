@@ -19,11 +19,9 @@ android {
     versionCode = 1
     versionName = "1.0.0"
 
-    // Google AdMob public identifiers (Google official test IDs by default).
-    // Replace with your production AdMob App ID & Ad Unit IDs from admob.google.com before Play Store release.
-    manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
-    buildConfigField("String", "ADMOB_BANNER_UNIT_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
-    buildConfigField("String", "ADMOB_INTERSTITIAL_UNIT_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+    // Start.io public App ID
+    manifestPlaceholders["startioAppId"] = "211423479"
+    buildConfigField("String", "STARTIO_APP_ID", "\"211423479\"")
 
     // Read provisioned google-services.json at build time as a safe runtime initialization fallback
     // in case FirebaseOptions.fromResource(context) fails to resolve string resources on a device.
@@ -163,7 +161,8 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   implementation(libs.coil.compose)
   implementation(libs.pdfbox.android)
-  implementation(libs.play.services.ads)
+  // implementation(libs.play.services.ads)
+  implementation(libs.startio.sdk)
   // implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
   // implementation(libs.firebase.firestore)

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ads.AdMobManager
 import com.example.ai.configureAppCheck
 import com.example.navigation.PdfMasterApp
 import com.example.ui.motion.enableHighRefreshRate
@@ -30,6 +31,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Configure Firebase & App Check BEFORE setContent, ViewModels, or Firebase operations
         configureAppCheck(this, intent)
+        // Initialize Start.io SDK (App ID: 211423479)
+        AdMobManager.initialize(this)
         enableEdgeToEdge()
         enableHighRefreshRate(this)
 
