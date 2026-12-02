@@ -36,7 +36,7 @@ enum class AiPdfAction(
 ) {
     SUMMARIZE(
         label = "Summarize",
-        subtitle = "Executive overview & main takeaways",
+        subtitle = "Overview, bullets & key items",
         defaultOutputSuffix = "_ai_summary"
     ),
     KEY_POINTS(
@@ -79,7 +79,7 @@ class AiPdfService(private val appContext: Context) {
         private const val MODEL_NAME = "gemini-3.8-flash"
         private const val MAX_EXTRACTED_CHARS = 24_000
         private const val MAX_VISION_PAGES = 3
-        private const val REQUEST_TIMEOUT_MS = 60_000L
+        private const val REQUEST_TIMEOUT_MS = 95_000L
 
         val supportedLanguages = listOf(
             "English",
@@ -92,8 +92,10 @@ class AiPdfService(private val appContext: Context) {
         )
     }
 
-    // Lazily initialized so App Check is always configured first in MainActivity.onCreate()
-    private val model by lazy {
+    private val remoteClient = RemoteAiPdfClient()
+
+    // Fallback vision model only for scanned image-only PDFs with zero selectable text
+    private val visionModel by lazy {
         ensureFirebaseInitialized(appContext)
         Firebase.ai.generativeModel(
             modelName = MODEL_NAME,
@@ -102,11 +104,7 @@ class AiPdfService(private val appContext: Context) {
                 maxOutputTokens = 2048
             },
             systemInstruction = content {
-                text(
-                    "You are PDF Master AI, a concise and accurate document analysis assistant. " +
-                        "Answer strictly from the provided PDF content. If a detail is not present in the document, say so clearly. " +
-                        "Use clean headings and bullet points with plain readable formatting."
-                )
+                text(RemoteAiPdfClient.DEFAULT_SUMMARY_PROMPT)
             }
         )
     }
@@ -158,7 +156,7 @@ class AiPdfService(private val appContext: Context) {
             }
 
             val finalText = builder.toString().trim()
-            if (finalText.length >= 40) {
+            if (finalText.length >= 20) {
                 PdfAiDocumentContext(
                     displayName = displayName,
                     pageCount = totalPages,
@@ -167,7 +165,7 @@ class AiPdfService(private val appContext: Context) {
                     truncated = truncated
                 )
             } else {
-                // Scanned or image-only PDF: render up to first 3 pages at moderate DPI for Gemini vision
+                // Scanned or image-only PDF: render up to first 3 pages at moderate DPI for vision fallback
                 val renderer = PDFRenderer(document)
                 val pagesToRender = minOf(totalPages, MAX_VISION_PAGES)
                 val bitmaps = mutableListOf<Bitmap>()
@@ -189,33 +187,83 @@ class AiPdfService(private val appContext: Context) {
         }
     }
 
+    /**
+     * Sends direct text or a quick question to the Render OkHttp AI endpoint.
+     */
+    fun streamDirectText(text: String): Flow<String> = flow {
+        val reply = withTimeout(REQUEST_TIMEOUT_MS) {
+            remoteClient.askAiAboutPdfSuspend(
+                pdfText = text.trim(),
+                prompt = RemoteAiPdfClient.DEFAULT_SUMMARY_PROMPT,
+                documentName = "Quick AI Input"
+            )
+        }
+        emit(reply)
+    }.flowOn(Dispatchers.IO)
+
     fun streamQuickAction(
         docContext: PdfAiDocumentContext,
         action: AiPdfAction,
         targetLanguage: String = "English"
     ): Flow<String> = flow {
         val taskInstruction = when (action) {
-            AiPdfAction.SUMMARIZE ->
-                "Provide a clear executive summary of this PDF document. Include: 1) One-paragraph overview, 2) 4–6 key takeaways as concise bullet points, and 3) Main conclusion or purpose."
+            AiPdfAction.SUMMARIZE -> RemoteAiPdfClient.DEFAULT_SUMMARY_PROMPT
             AiPdfAction.KEY_POINTS ->
-                "Extract the most important facts, figures, dates, obligations, and actionable items from this PDF document in a crisp bulleted checklist."
+                "You are an assistant inside a PDF Master Android app. Extract the most important facts, figures, dates, obligations, and actionable items from this PDF document in a crisp mobile-friendly checklist (maximum 6 bullets)."
             AiPdfAction.STUDY_NOTES ->
-                "Create concise study notes from this PDF document: key concepts with short definitions, followed by 5 helpful review questions with brief answers."
+                "You are an assistant inside a PDF Master Android app. Create concise study notes from this PDF document: key concepts with short definitions, followed by 5 helpful review questions with brief answers."
             AiPdfAction.TRANSLATE ->
-                "Translate the main content and headings of this PDF document naturally and accurately into $targetLanguage. Preserve paragraph structure and key details."
+                "You are an assistant inside a PDF Master Android app. Translate the main content and headings of this PDF document naturally and accurately into $targetLanguage. Preserve paragraph structure and key details."
         }
 
-        val requestContent = buildPromptContent(
-            docContext = docContext,
-            conversationContext = null,
-            userInstruction = taskInstruction
-        )
-
-        withTimeout(REQUEST_TIMEOUT_MS) {
-            model.generateContentStream(requestContent).collect { chunk ->
-                val text = chunk.text
-                if (!text.isNullOrEmpty()) {
-                    emit(text)
+        if (!docContext.isScannedVisionFallback) {
+            val formattedPayload = buildTextPayload(
+                docContext = docContext,
+                conversationContext = null,
+                userInstruction = taskInstruction
+            )
+            val reply = withTimeout(REQUEST_TIMEOUT_MS) {
+                remoteClient.askAiAboutPdfSuspend(
+                    pdfText = formattedPayload,
+                    prompt = taskInstruction,
+                    documentName = docContext.displayName
+                )
+            }
+            emit(reply)
+        } else {
+            // Scanned PDF with no extractable text: try vision fallback if available, else send available text
+            val visionResult = runCatching {
+                val requestContent = buildVisionContent(
+                    docContext = docContext,
+                    conversationContext = null,
+                    userInstruction = taskInstruction
+                )
+                withTimeout(60_000L) {
+                    val sb = StringBuilder()
+                    visionModel.generateContentStream(requestContent).collect { chunk ->
+                        val text = chunk.text
+                        if (!text.isNullOrEmpty()) {
+                            sb.append(text)
+                            emit(text)
+                        }
+                    }
+                    sb.toString()
+                }
+            }
+            if (visionResult.isFailure) {
+                if (docContext.extractedText.isNotBlank()) {
+                    val reply = withTimeout(REQUEST_TIMEOUT_MS) {
+                        remoteClient.askAiAboutPdfSuspend(
+                            pdfText = docContext.extractedText,
+                            prompt = taskInstruction,
+                            documentName = docContext.displayName
+                        )
+                    }
+                    emit(reply)
+                } else {
+                    throw IOException(
+                        "This PDF appears to be a scanned image without selectable text. Please select a text-based PDF for AI analysis."
+                    )
                 }
             }
         }
@@ -231,23 +279,71 @@ class AiPdfService(private val appContext: Context) {
             "$role: ${msg.text.take(800)}"
         }.takeIf { it.isNotBlank() }
 
-        val requestContent = buildPromptContent(
-            docContext = docContext,
-            conversationContext = recentHistory,
-            userInstruction = question.trim()
-        )
+        val cleanQuestion = question.trim()
 
-        withTimeout(REQUEST_TIMEOUT_MS) {
-            model.generateContentStream(requestContent).collect { chunk ->
-                val text = chunk.text
-                if (!text.isNullOrEmpty()) {
-                    emit(text)
+        if (!docContext.isScannedVisionFallback) {
+            val formattedPayload = buildTextPayload(
+                docContext = docContext,
+                conversationContext = recentHistory,
+                userInstruction = cleanQuestion
+            )
+            val reply = withTimeout(REQUEST_TIMEOUT_MS) {
+                remoteClient.askAiAboutPdfSuspend(
+                    pdfText = formattedPayload,
+                    prompt = cleanQuestion,
+                    documentName = docContext.displayName
+                )
+            }
+            emit(reply)
+        } else {
+            val visionResult = runCatching {
+                val requestContent = buildVisionContent(
+                    docContext = docContext,
+                    conversationContext = recentHistory,
+                    userInstruction = cleanQuestion
+                )
+                withTimeout(60_000L) {
+                    visionModel.generateContentStream(requestContent).collect { chunk ->
+                        val text = chunk.text
+                        if (!text.isNullOrEmpty()) {
+                            emit(text)
+                        }
+                    }
                 }
+            }
+            if (visionResult.isFailure) {
+                throw IOException(
+                    "This PDF appears to be a scanned image without selectable text. Please select a text-based PDF for AI questions."
+                )
             }
         }
     }.flowOn(Dispatchers.IO)
 
-    private fun buildPromptContent(
+    private fun buildTextPayload(
+        docContext: PdfAiDocumentContext,
+        conversationContext: String?,
+        userInstruction: String
+    ): String = buildString {
+        appendLine(userInstruction)
+        appendLine()
+        appendLine("Document Name: ${docContext.displayName}")
+        appendLine("Total Pages: ${docContext.pageCount}")
+        if (docContext.truncated) {
+            appendLine("Note: Only the first portion of this long document is included.")
+        }
+        appendLine()
+        appendLine("--- DOCUMENT TEXT ---")
+        appendLine(docContext.extractedText)
+        appendLine("--- END DOCUMENT TEXT ---")
+        if (!conversationContext.isNullOrBlank()) {
+            appendLine()
+            appendLine("--- RECENT CONVERSATION ---")
+            appendLine(conversationContext)
+            appendLine("--- END CONVERSATION ---")
+        }
+    }
+
+    private fun buildVisionContent(
         docContext: PdfAiDocumentContext,
         conversationContext: String?,
         userInstruction: String
@@ -255,17 +351,7 @@ class AiPdfService(private val appContext: Context) {
         val header = buildString {
             appendLine("Document Name: ${docContext.displayName}")
             appendLine("Total Pages: ${docContext.pageCount}")
-            if (docContext.truncated) {
-                appendLine("Note: Only the first portion of this long document is included.")
-            }
-            if (!docContext.isScannedVisionFallback) {
-                appendLine()
-                appendLine("--- DOCUMENT TEXT ---")
-                appendLine(docContext.extractedText)
-                appendLine("--- END DOCUMENT TEXT ---")
-            } else {
-                appendLine("This PDF is scanned/image-based. Analyze the attached rendered page images carefully.")
-            }
+            appendLine("This PDF is scanned/image-based. Analyze the attached rendered page images carefully.")
             if (!conversationContext.isNullOrBlank()) {
                 appendLine()
                 appendLine("--- RECENT CONVERSATION ---")
@@ -277,11 +363,9 @@ class AiPdfService(private val appContext: Context) {
             append(userInstruction)
         }
 
-        if (docContext.isScannedVisionFallback) {
-            docContext.pagePreviewBitmaps.forEach { bmp ->
-                if (!bmp.isRecycled) {
-                    image(bmp)
-                }
+        docContext.pagePreviewBitmaps.forEach { bmp ->
+            if (!bmp.isRecycled) {
+                image(bmp)
             }
         }
         text(header)
@@ -409,10 +493,8 @@ class AiPdfService(private val appContext: Context) {
         Log.e(TAG, "AI PDF operation failed", error)
         val msg = error.message.orEmpty()
         return when {
-            msg.contains("403", ignoreCase = true) || msg.contains("App Check", ignoreCase = true) ->
-                "AI request could not be verified. Please check your internet connection and try again."
             msg.contains("timeout", ignoreCase = true) || msg.contains("Timed out", ignoreCase = true) ->
-                "AI request timed out. Please try again with a shorter question or check your network."
+                "AI server took too long to respond (Render may be waking up). Please try again."
             msg.contains("Unable to resolve host", ignoreCase = true) || msg.contains("network", ignoreCase = true) ->
                 "No internet connection detected. AI PDF Assistant requires an active network connection."
             msg.isNotBlank() -> msg

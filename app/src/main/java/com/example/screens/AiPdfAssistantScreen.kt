@@ -110,6 +110,7 @@ fun AiPdfAssistantScreen(
     val listState = rememberLazyListState()
 
     var questionInput by remember { mutableStateOf("") }
+    var quickTextInput by remember { mutableStateOf("") }
     var showLanguagePicker by remember { mutableStateOf(false) }
     var passwordInput by remember { mutableStateOf("") }
 
@@ -499,6 +500,122 @@ fun AiPdfAssistantScreen(
                             }
                         }
                     }
+
+                    // Quick Ask AI Card (works immediately without picking a PDF first)
+                    item(key = "ai_quick_ask_card") {
+                        LiquidSpringEntrance(delayMillis = 80) {
+                            LiquidGlassCard(
+                                shape = RoundedCornerShape(22.dp),
+                                accentTint = CobaltPrimary,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(18.dp)
+                                ) {
+                                    Text(
+                                        text = "Quick Ask AI",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Paste document text or tap Ask AI to test the AI summary service right away.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    OutlinedTextField(
+                                        value = quickTextInput,
+                                        onValueChange = { quickTextInput = it },
+                                        placeholder = { Text("Paste text to summarize or leave blank for a quick test…") },
+                                        minLines = 2,
+                                        maxLines = 5,
+                                        enabled = !isBusy,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("ai_quick_text_input")
+                                    )
+                                    Button(
+                                        enabled = !isBusy,
+                                        onClick = {
+                                            val payload = quickTextInput.trim()
+                                                .ifBlank { "Test text: Hello from PDF Master" }
+                                            quickTextInput = ""
+                                            aiViewModel.askDirectText(payload)
+                                        },
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("ai_quick_ask_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AutoAwesome,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Ask AI")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Show Quick Ask AI results & loading state even before a PDF is selected
+                    items(uiState.messages, key = { it.id }) { msg ->
+                        AiMessageBubble(
+                            message = msg,
+                            isSavingPdf = uiState.isSavingPdf,
+                            onCopy = {
+                                copyToClipboard(context, msg.text)
+                                Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+                            },
+                            onSaveAsPdf = { aiViewModel.saveResponseAsPdf(msg) }
+                        )
+                    }
+
+                    when (val stream = uiState.streamState) {
+                        is AiStreamUiState.Loading -> {
+                            item(key = "ai_quick_loading_bubble") {
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, VioletSecondary.copy(alpha = 0.35f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(16.dp)
+                                    ) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            strokeWidth = 2.5.dp
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(
+                                            text = "AI is thinking…",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        is AiStreamUiState.Error -> {
+                            item(key = "ai_quick_stream_error") {
+                                ErrorBannerCard(
+                                    message = stream.message,
+                                    onDismiss = { aiViewModel.clearErrorsAndNotices() }
+                                )
+                            }
+                        }
+
+                        else -> Unit
+                    }
                 } else {
                     val docCtx = uiState.documentContext!!
 
@@ -699,7 +816,7 @@ fun AiPdfAssistantScreen(
                                         )
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Text(
-                                            text = "PDF Master AI is analyzing your document…",
+                                            text = "AI is thinking…",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

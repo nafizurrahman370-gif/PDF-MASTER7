@@ -217,6 +217,24 @@ class AiPdfViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    fun askDirectText(inputText: String) {
+        val trimmed = inputText.trim()
+        if (trimmed.isEmpty()) return
+
+        val userMsg = AiChatMessage(
+            id = UUID.randomUUID().toString(),
+            isUser = true,
+            text = trimmed,
+            actionTitle = "Ask AI"
+        )
+
+        startStreamingResponse(
+            userMessage = userMsg,
+            actionTitle = "PDF Master AI",
+            streamProvider = { aiService.streamDirectText(trimmed) }
+        )
+    }
+
     private fun startStreamingResponse(
         userMessage: AiChatMessage,
         actionTitle: String,
